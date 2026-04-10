@@ -1,0 +1,16 @@
+{
+  "name": "cinemate-api",
+  "version": "1.0.0",
+  "description": "Movie Recommendations REST API",
+  "main": "api/index.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "node api/index.js"
+  },
+  "dependencies": {
+    "uuid": "^9.0.0"
+  },
+  "engines": {
+    "node": "18.x"
+  }
+}

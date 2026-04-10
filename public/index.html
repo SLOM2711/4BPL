@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CineMate — Movie Recommendations API</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&family=Montserrat:wght@300;400;500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --black:   #0a0a0a;
+      --dark:    #111111;
+      --panel:   #161616;
+      --border:  #2a2a2a;
+      --gold:    #c9a84c;
+      --gold-lt: #e8c97a;
+      --gold-dk: #8b6914;
+      --maroon:  #7b1f2e;
+      --maroon-lt: #a8293d;
+      --text:    #e8e0d0;
+      --muted:   #7a7060;
+      --success: #3d8b5e;
+      --error:   #c0392b;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--text);
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Background texture ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 10% 0%, rgba(123,31,46,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 40% at 90% 100%, rgba(201,168,76,0.07) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      position: relative;
+      z-index: 10;
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      backdrop-filter: blur(12px);
+      background: rgba(10,10,10,0.85);
+      position: sticky;
+      top: 0;
+    }
+
+    .logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.75rem;
+      font-weight: 300;
+      letter-spacing: 0.15em;
+      color: var(--gold);
+    }
+    .logo span { color: var(--text); font-weight: 600; }
+
+    .badge {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      text-transform: uppercase;
+    }
+
+    /* ── Layout ── */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 3rem 2rem 6rem;
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 2.5rem;
+      align-items: start;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      position: sticky;
+      top: 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem;
+      font-weight: 400;
+      letter-spacing: 0.05em;
+      color: var(--gold-lt);
+      margin-bottom: 0.25rem;
+    }
+
+    .section-sub {
+      font-size: 0.72rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 3px;
+      height: 100%;
+      background: linear-gradient(to bottom, var(--gold), var(--maroon));
+    }
+
+    /* ── Form elements ── */
+    label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+      margin-top: 1rem;
+    }
+    label:first-of-type { margin-top: 0; }
+
+    input, select, textarea {
+      width: 100%;
+      background: var(--dark);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      padding: 0.6rem 0.75rem;
+      outline: none;
+      transition: border-color 0.2s;
+      appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--gold-dk);
+    }
+    input::placeholder { color: var(--muted); }
+    select option { background: var(--dark); }
+
+    .toggle-group {
+      display: flex;
+      gap: 0;
+    }
+    .toggle-group button {
+      flex: 1;
+      padding: 0.55rem;
+      background: var(--dark);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .toggle-group button:first-child { border-right: none; }
+    .toggle-group button.active {
+      background: var(--maroon);
+      border-color: var(--maroon-lt);
+      color: var(--text);
+    }
+
+    .star-row { display: flex; gap: 6px; margin-top: 2px; }
+    .star {
+      font-size: 1.3rem;
+      color: var(--border);
+      cursor: pointer;
+      transition: color 0.15s;
+      user-select: none;
+    }
+    .star.active { color: var(--gold); }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0.65rem 1.4rem;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, var(--gold-dk), var(--gold));
+      color: var(--black);
+      width: 100%;
+      margin-top: 1.25rem;
+    }
+    .btn-gold:hover { filter: brightness(1.1); }
+    .btn-sm {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.65rem;
+    }
+    .btn-edit { background: transparent; color: var(--gold); border: 1px solid var(--gold-dk); }
+    .btn-edit:hover { background: rgba(201,168,76,0.1); }
+    .btn-del { background: transparent; color: var(--maroon-lt); border: 1px solid var(--maroon); }
+    .btn-del:hover { background: rgba(123,31,46,0.2); }
+
+    /* ── Main content ── */
+    .main { display: flex; flex-direction: column; gap: 2rem; }
+
+    /* ── Filter bar ── */
+    .filter-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 0.65rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .filter-chips { display: flex; gap: 0.5rem; flex-wrap: wrap; flex: 1; }
+    .chip {
+      padding: 4px 12px;
+      border: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+      background: transparent;
+    }
+    .chip.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(201,168,76,0.08);
+    }
+    .chip:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+    .result-count {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-left: auto;
+    }
+    .result-count span { color: var(--gold); font-weight: 500; }
+
+    /* ── Movie grid ── */
+    .movie-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .movie-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 1.25rem;
+      position: relative;
+      transition: border-color 0.2s, transform 0.2s;
+      animation: fadeIn 0.3s ease forwards;
+    }
+    .movie-card:hover {
+      border-color: var(--gold-dk);
+      transform: translateY(-2px);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .movie-genre {
+      font-size: 0.62rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.4rem;
+    }
+    .movie-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.2;
+      margin-bottom: 0.75rem;
+    }
+    .movie-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .movie-stars { color: var(--gold); font-size: 0.85rem; letter-spacing: 2px; }
+    .rec-badge {
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      font-family: 'DM Mono', monospace;
+    }
+    .rec-yes { background: rgba(61,139,94,0.2); color: #5ab87c; border: 1px solid rgba(61,139,94,0.4); }
+    .rec-no  { background: rgba(123,31,46,0.2); color: var(--maroon-lt); border: 1px solid rgba(123,31,46,0.4); }
+
+    .movie-actions { display: flex; gap: 0.5rem; }
+
+    .movie-id {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.58rem;
+      color: #333;
+      margin-top: 0.75rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ── Edit modal ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .overlay.open { opacity: 1; pointer-events: all; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--gold-dk);
+      padding: 2rem;
+      width: 90%;
+      max-width: 440px;
+      position: relative;
+      transform: translateY(20px);
+      transition: transform 0.25s;
+    }
+    .overlay.open .modal { transform: translateY(0); }
+
+    .modal-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem;
+      color: var(--gold);
+      margin-bottom: 1.25rem;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 1rem; right: 1rem;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.2rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .close-btn:hover { color: var(--text); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 2rem; right: 2rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--gold);
+      padding: 0.85rem 1.25rem;
+      font-size: 0.78rem;
+      z-index: 200;
+      transform: translateX(120%);
+      transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+      max-width: 320px;
+    }
+    .toast.show { transform: translateX(0); }
+    .toast.error { border-left-color: var(--error); }
+
+    /* ── API docs ── */
+    .docs-grid { display: flex; flex-direction: column; gap: 0.5rem; }
+    .endpoint {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.73rem;
+    }
+    .endpoint:last-child { border-bottom: none; }
+    .method {
+      padding: 2px 8px;
+      font-size: 0.62rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      min-width: 54px;
+      text-align: center;
+    }
+    .m-get    { background: rgba(61,139,94,0.2);  color: #5ab87c; }
+    .m-post   { background: rgba(201,168,76,0.2); color: var(--gold); }
+    .m-patch  { background: rgba(52,100,180,0.2); color: #6699ee; }
+    .m-delete { background: rgba(192,57,43,0.2);  color: #e07060; }
+
+    .ep-path { color: var(--text); }
+    .ep-desc { color: var(--muted); font-size: 0.65rem; margin-left: auto; text-align: right; }
+
+    /* ── Empty state ── */
+    .empty {
+      grid-column: 1/-1;
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem;
+      color: var(--gold-dk);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+      .sidebar { position: static; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Cine<span>Mate</span></div>
+  <div class="badge">REST API v1.0</div>
+</header>
+
+<div class="container">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+
+    <!-- Add Movie -->
+    <div class="card">
+      <div class="section-sub">New Entry</div>
+      <div class="section-title">Add Movie</div>
+
+      <label>Title</label>
+      <input id="add-title" type="text" placeholder="e.g. Parasite" />
+
+      <label>Genre</label>
+      <select id="add-genre">
+        <option value="">— Select Genre —</option>
+        <option>Action</option><option>Comedy</option><option>Crime</option>
+        <option>Drama</option><option>Horror</option><option>Romance</option>
+        <option>Sci-Fi</option><option>Thriller</option><option>Animation</option>
+        <option>Documentary</option><option>Other</option>
+      </select>
+
+      <label>Rating</label>
+      <div class="star-row" id="add-stars">
+        <span class="star" data-v="1">★</span>
+        <span class="star" data-v="2">★</span>
+        <span class="star" data-v="3">★</span>
+        <span class="star" data-v="4">★</span>
+        <span class="star" data-v="5">★</span>
+      </div>
+      <input id="add-rating" type="hidden" value="" />
+
+      <label>Recommended</label>
+      <div class="toggle-group">
+        <button class="toggle active" id="add-rec-yes" onclick="setRec('yes')">✓ Yes</button>
+        <button class="toggle" id="add-rec-no"  onclick="setRec('no')">✗ No</button>
+      </div>
+      <input id="add-recommended" type="hidden" value="true" />
+
+      <button class="btn btn-gold" onclick="addMovie()">Add to Collection</button>
+    </div>
+
+    <!-- API Endpoints -->
+    <div class="card">
+      <div class="section-sub">Reference</div>
+      <div class="section-title">Endpoints</div>
+      <div class="docs-grid" style="margin-top:0.75rem">
+        <div class="endpoint">
+          <span class="method m-get">GET</span>
+          <span class="ep-path">/api/movies</span>
+          <span class="ep-desc">List all</span>
+        </div>
+        <div class="endpoint">
+          <span class="method m-get">GET</span>
+          <span class="ep-path">/api/movies?rating=4</span>
+          <span class="ep-desc">Filter</span>
+        </div>
+        <div class="endpoint">
+          <span class="method m-post">POST</span>
+          <span class="ep-path">/api/movies</span>
+          <span class="ep-desc">Create</span>
+        </div>
+        <div class="endpoint">
+          <span class="method m-patch">PATCH</span>
+          <span class="ep-path">/api/movies/:id</span>
+          <span class="ep-desc">Update</span>
+        </div>
+        <div class="endpoint">
+          <span class="method m-delete">DELETE</span>
+          <span class="ep-path">/api/movies/:id</span>
+          <span class="ep-desc">Remove</span>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+      <span class="filter-label">Rating</span>
+      <div class="filter-chips">
+        <button class="chip active" data-rating="all" onclick="setFilter(this, 'all')">All</button>
+        <button class="chip" data-rating="1" onclick="setFilter(this, 1)">★ 1</button>
+        <button class="chip" data-rating="2" onclick="setFilter(this, 2)">★★ 2</button>
+        <button class="chip" data-rating="3" onclick="setFilter(this, 3)">★★★ 3</button>
+        <button class="chip" data-rating="4" onclick="setFilter(this, 4)">★★★★ 4</button>
+        <button class="chip" data-rating="5" onclick="setFilter(this, 5)">★★★★★ 5</button>
+      </div>
+      <div class="result-count">Showing <span id="count">—</span> films</div>
+    </div>
+
+    <!-- Movie grid -->
+    <div class="movie-grid" id="movie-grid">
+      <div class="empty"><div class="empty-icon">🎬</div><div class="empty-text">Loading collection…</div></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ── Edit Modal ── -->
+<div class="overlay" id="edit-overlay" onclick="closeModal(event)">
+  <div class="modal">
+    <button class="close-btn" onclick="closeEditModal()">✕</button>
+    <div class="modal-title">Edit Film</div>
+    <input id="edit-id" type="hidden" />
+
+    <label>Title</label>
+    <input id="edit-title" type="text" />
+
+    <label>Genre</label>
+    <select id="edit-genre">
+      <option>Action</option><option>Comedy</option><option>Crime</option>
+      <option>Drama</option><option>Horror</option><option>Romance</option>
+      <option>Sci-Fi</option><option>Thriller</option><option>Animation</option>
+      <option>Documentary</option><option>Other</option>
+    </select>
+
+    <label>Rating</label>
+    <div class="star-row" id="edit-stars">
+      <span class="star" data-v="1">★</span>
+      <span class="star" data-v="2">★</span>
+      <span class="star" data-v="3">★</span>
+      <span class="star" data-v="4">★</span>
+      <span class="star" data-v="5">★</span>
+    </div>
+    <input id="edit-rating" type="hidden" />
+
+    <label>Recommended</label>
+    <div class="toggle-group">
+      <button id="edit-rec-yes" onclick="setEditRec('yes')">✓ Yes</button>
+      <button id="edit-rec-no"  onclick="setEditRec('no')">✗ No</button>
+    </div>
+    <input id="edit-recommended" type="hidden" />
+
+    <button class="btn btn-gold" onclick="saveEdit()">Save Changes</button>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────────────────
+  let currentFilter = 'all';
+
+  // ── Star pickers ──────────────────────────────────────────────────────────
+  function initStars(rowId, hiddenId) {
+    const row = document.getElementById(rowId);
+    const hidden = document.getElementById(hiddenId);
+    row.querySelectorAll('.star').forEach(s => {
+      s.addEventListener('click', () => {
+        const v = +s.dataset.v;
+        hidden.value = v;
+        row.querySelectorAll('.star').forEach(x => x.classList.toggle('active', +x.dataset.v <= v));
+      });
+      s.addEventListener('mouseover', () => {
+        const v = +s.dataset.v;
+        row.querySelectorAll('.star').forEach(x => x.style.color = +x.dataset.v <= v ? 'var(--gold-lt)' : '');
+      });
+      s.addEventListener('mouseout', () => {
+        row.querySelectorAll('.star').forEach(x => x.style.color = '');
+      });
+    });
+  }
+  initStars('add-stars', 'add-rating');
+  initStars('edit-stars', 'edit-rating');
+
+  function setStars(rowId, hiddenId, v) {
+    document.getElementById(hiddenId).value = v;
+    document.getElementById(rowId).querySelectorAll('.star')
+      .forEach(s => s.classList.toggle('active', +s.dataset.v <= v));
+  }
+
+  // ── Rec toggle ────────────────────────────────────────────────────────────
+  function setRec(v) {
+    document.getElementById('add-recommended').value = v === 'yes' ? 'true' : 'false';
+    document.getElementById('add-rec-yes').classList.toggle('active', v === 'yes');
+    document.getElementById('add-rec-no').classList.toggle('active', v === 'no');
+  }
+  function setEditRec(v) {
+    document.getElementById('edit-recommended').value = v === 'yes' ? 'true' : 'false';
+    document.getElementById('edit-rec-yes').classList.toggle('active', v === 'yes');
+    document.getElementById('edit-rec-no').classList.toggle('active', v === 'no');
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+  function showToast(msg, err = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (err ? ' error' : '');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function starsHtml(r) { return '★'.repeat(r) + '☆'.repeat(5 - r); }
+
+  function renderGrid(movies) {
+    const grid = document.getElementById('movie-grid');
+    document.getElementById('count').textContent = movies.length;
+    if (!movies.length) {
+      grid.innerHTML = `<div class="empty"><div class="empty-icon">🎞️</div><div class="empty-text">No films found</div></div>`;
+      return;
+    }
+    grid.innerHTML = movies.map(m => `
+      <div class="movie-card">
+        <div class="movie-genre">${m.genre}</div>
+        <div class="movie-title">${escHtml(m.title)}</div>
+        <div class="movie-meta">
+          <div class="movie-stars">${starsHtml(m.rating)}</div>
+          <span class="rec-badge ${m.recommended ? 'rec-yes' : 'rec-no'}">
+            ${m.recommended ? '✓ Recommended' : '✗ Skip'}
+          </span>
+        </div>
+        <div class="movie-actions">
+          <button class="btn btn-sm btn-edit" onclick='openEdit(${JSON.stringify(m)})'>Edit</button>
+          <button class="btn btn-sm btn-del" onclick="deleteMovie('${m.id}', '${escHtml(m.title)}')">Delete</button>
+        </div>
+        <div class="movie-id">${m.id}</div>
+      </div>
+    `).join('');
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // ── Fetch helpers ─────────────────────────────────────────────────────────
+  const BASE = '/api';
+
+  async function fetchMovies(rating = 'all') {
+    const url = rating === 'all' ? `${BASE}/movies` : `${BASE}/movies?rating=${rating}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    return data.data || [];
+  }
+
+  async function loadMovies() {
+    try {
+      const movies = await fetchMovies(currentFilter);
+      renderGrid(movies);
+    } catch { showToast('Failed to load movies', true); }
+  }
+
+  // ── Filter ────────────────────────────────────────────────────────────────
+  function setFilter(btn, v) {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = v;
+    loadMovies();
+  }
+
+  // ── Add Movie ─────────────────────────────────────────────────────────────
+  async function addMovie() {
+    const title  = document.getElementById('add-title').value.trim();
+    const genre  = document.getElementById('add-genre').value;
+    const rating = document.getElementById('add-rating').value;
+    const recommended = document.getElementById('add-recommended').value === 'true';
+
+    if (!title || !genre || !rating) {
+      showToast('Please fill in all fields and select a rating', true);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${BASE}/movies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, genre, rating: +rating, recommended }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.details?.join(', ') || data.error);
+
+      showToast(`"${title}" added to collection`);
+      document.getElementById('add-title').value = '';
+      document.getElementById('add-genre').value = '';
+      document.getElementById('add-rating').value = '';
+      document.getElementById('add-stars').querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+      setRec('yes');
+      loadMovies();
+    } catch (e) { showToast(e.message, true); }
+  }
+
+  // ── Delete ────────────────────────────────────────────────────────────────
+  async function deleteMovie(id, title) {
+    if (!confirm(`Delete "${title}"?`)) return;
+    try {
+      const res = await fetch(`${BASE}/movies/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      showToast(`"${title}" removed`);
+      loadMovies();
+    } catch (e) { showToast(e.message, true); }
+  }
+
+  // ── Edit Modal ────────────────────────────────────────────────────────────
+  function openEdit(m) {
+    document.getElementById('edit-id').value = m.id;
+    document.getElementById('edit-title').value = m.title;
+    document.getElementById('edit-genre').value = m.genre;
+    setStars('edit-stars', 'edit-rating', m.rating);
+    setEditRec(m.recommended ? 'yes' : 'no');
+    document.getElementById('edit-overlay').classList.add('open');
+  }
+
+  function closeEditModal() {
+    document.getElementById('edit-overlay').classList.remove('open');
+  }
+  function closeModal(e) {
+    if (e.target === document.getElementById('edit-overlay')) closeEditModal();
+  }
+
+  async function saveEdit() {
+    const id    = document.getElementById('edit-id').value;
+    const title = document.getElementById('edit-title').value.trim();
+    const genre = document.getElementById('edit-genre').value;
+    const rating = document.getElementById('edit-rating').value;
+    const recommended = document.getElementById('edit-recommended').value === 'true';
+
+    try {
+      const res = await fetch(`${BASE}/movies/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, genre, rating: +rating, recommended }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.details?.join(', ') || data.error);
+      showToast(`"${title}" updated`);
+      closeEditModal();
+      loadMovies();
+    } catch (e) { showToast(e.message, true); }
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  setRec('yes');
+  loadMovies();
+</script>
+</body>
+</html>
